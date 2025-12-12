@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 Darts Tournament Manager</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --felt-green: #0e3b23;
+            --accent-red: #d91e36;
+            --accent-gold: #f4c430;
+            --accent-bronze: #cd7f32;
+            --text-color: #e0e0e0;
+            --card-bg: #2a2a2a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1, h2, h3 { text-transform: uppercase; letter-spacing: 2px; }
+        h1 { color: var(--accent-gold); border-bottom: 2px solid var(--accent-red); display: inline-block; padding-bottom: 10px; }
+        h2 { color: var(--accent-red); margin-top: 40px; }
+
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            border: 1px solid #444;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid #444; }
+        th { background-color: var(--felt-green); color: white; }
+        tr:nth-child(even) { background-color: #333; }
+        tr:hover { background-color: #444; }
+
+        input[type="number"] {
+            width: 50px;
+            background: #111;
+            border: 1px solid #555;
+            color: white;
+            text-align: center;
+            padding: 5px;
+            font-size: 1.1em;
+            border-radius: 4px;
+        }
+
+        input[type="text"] {
+            background: #111;
+            border: 1px solid #555;
+            color: var(--accent-gold);
+            padding: 8px;
+            text-align: center;
+            border-radius: 4px;
+        }
+
+        button {
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 1em;
+            border-radius: 5px;
+            margin-top: 10px;
+            transition: 0.3s;
+        }
+        
+        .btn-update { background-color: var(--felt-green); margin-right: 10px;}
+        .btn-update:hover { background-color: #1a5c3a; }
+
+        .btn-danger { background-color: var(--accent-red); }
+        .btn-danger:hover { background-color: #b71c2f; }
+        
+        /* Buton inactiv (gri) vs activ (verde) */
+        .btn-action { 
+            background-color: #444; 
+            width: 100%; 
+            margin-top: 20px; 
+            border: 1px solid #666; 
+            opacity: 0.5; 
+            cursor: not-allowed;
+            color: #aaa;
+        }
+        
+        .btn-action.ready {
+            background-color: var(--felt-green);
+            opacity: 1;
+            cursor: pointer;
+            border-color: #00ff00;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(0,255,0,0.2);
+        }
+
+        .match-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #444;
+        }
+        .match-team { flex: 1; font-weight: bold; }
+        .match-score { flex: 0 0 120px; display: flex; gap: 10px; justify-content: center; }
+
+        .phase-hidden { display: none !important; }
+        
+        /* CSS pentru starea de calificare/eliminare */
+        .qualified { color: var(--accent-gold); font-weight: bold; }
+        .eliminated { color: #666; text-decoration: line-through; opacity: 0.7; }
+        
+        /* Mesaje de avertizare */
+        .warning-msg { color: #888; font-size: 0.9em; margin-top: 5px; font-style: italic; }
+
+        .bronze-section { border: 2px solid var(--accent-bronze); margin-bottom: 30px; padding: 15px; border-radius: 8px; }
+        .gold-section { border: 2px solid var(--accent-gold); padding: 20px; border-radius: 8px; }
+        .winner-text { margin-top: 10px; display:none; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎯 Darts Championship 🎯</h1>
+    
+    <div id="setup-section" class="card">
+        <h3>Configurare Echipe</h3>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;">
+            <input type="text" id="team0" placeholder="Echipa 1">
+            <input type="text" id="team1" placeholder="Echipa 2">
+            <input type="text" id="team2" placeholder="Echipa 3">
+            <input type="text" id="team3" placeholder="Echipa 4">
+            <input type="text" id="team4" placeholder="Echipa 5">
+            <input type="text" id="team5" placeholder="Echipa 6">
+        </div>
+        
+        <button class="btn-update" onclick="updateTeamNamesOnly()">💾 Actualizează Numele Echipelor</button>
+        <button class="btn-danger" onclick="protectedReset()">⚠️ RESET TOTAL (Parolă) ⚠️</button>
+    </div>
+
+    <div id="phase1" class="card">
+        <h2>Faza 1: Grupa Mare (Best of 5)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Loc</th>
+                    <th>Echipa</th>
+                    <th>MJ</th>
+                    <th>V</th>
+                    <th>Î</th>
+                    <th>+/-</th>
+                    <th>Pct</th>
+                </tr>
+            </thead>
+            <tbody id="p1-standings"></tbody>
+        </table>
+
+        <h3>Meciuri Faza 1</h3>
+        <div id="p1-matches"></div>
+        <button id="btn-p1" class="btn-action" onclick="startPhase2()" disabled>🏆 Calculează și Treci la Faza 2</button>
+        <div id="msg-p1" class="warning-msg">(Completează toate scorurile.)</div>
+    </div>
+
+    <div id="phase2" class="card phase-hidden">
+        <h2>Faza 2: Grupa de Aur</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Loc</th>
+                    <th>Echipa</th>
+                    <th>V</th>
+                    <th>Î</th>
+                    <th>+/-</th>
+                    <th>Pct</th>
+                </tr>
+            </thead>
+            <tbody id="p2-standings"></tbody>
+        </table>
+        <h3>Meciuri Faza 2</h3>
+        <div id="p2-matches"></div>
+        <button id="btn-p2" class="btn-action" onclick="startFinal()" disabled>🔥 Treci la Finale</button>
+        <div id="msg-p2" class="warning-msg">(Completează toate scorurile.)</div>
+    </div>
+
+    <div id="phase3" class="card phase-hidden">
+        <h2>🏆 FINALELE TURNEULUI 🏆</h2>
+        
+        <div class="bronze-section">
+            <div style="color: var(--accent-bronze); font-size: 1.4em; margin-bottom:10px;">🥉 Finala Mică 🥉</div>
+            <div style="font-size: 1.2em; padding: 10px;">
+                <span id="bronze-t1" style="color: var(--accent-bronze)">Echipa 3</span> vs <span id="bronze-t2" style="color: var(--accent-bronze)">Echipa 4</span>
+            </div>
+            <div class="match-score" style="justify-content: center;">
+                <input type="number" id="bronze-s1" min="0" onchange="updateBronze()">
+                <span>-</span>
+                <input type="number" id="bronze-s2" min="0" onchange="updateBronze()">
+            </div>
+            <div id="bronze-winner" class="winner-text" style="color: var(--accent-bronze);">CÂȘTIGĂTOR LOC 3: <span></span></div>
+        </div>
+
+        <div class="gold-section">
+            <div style="color: var(--accent-gold); font-size: 1.8em; margin-bottom:10px;">🥇 MAREA FINALĂ 🥇</div>
+            <div style="font-size: 1.5em; padding: 20px;">
+                <span id="final-t1" style="color: var(--accent-gold)">Echipa 1</span> <br>vs<br> <span id="final-t2" style="color: var(--accent-gold)">Echipa 2</span>
+            </div>
+            <div class="match-score" style="justify-content: center;">
+                <input type="number" id="final-s1" min="0" onchange="updateFinal()">
+                <span>-</span>
+                <input type="number" id="final-s2" min="0" onchange="updateFinal()">
+            </div>
+            <h1 id="gold-winner" class="winner-text" style="color: var(--accent-gold); border:none; display:none;">CÂȘTIGĂTOR TURNEU: <br><span id="winner-name"></span></h1>
+        </div>
+    </div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBba_-Sw8ubhE0lTRPDBXReT0iFTHSEJQk",
+  authDomain: "dartstournament-57719.firebaseapp.com",
+  databaseURL: "https://dartstournament-57719-default-rtdb.firebaseio.com",
+  projectId: "dartstournament-57719",
+  storageBucket: "dartstournament-57719.firebasestorage.app",
+  messagingSenderId: "833945441616",
+  appId: "1:833945441616:web:4f75da8d6ad0cd24614855",
+  measurementId: "G-EJ1278VC8F"
+};
+
+
+    // Inițializare Firebase
+    try {
+        firebase.initializeApp(firebaseConfig);
+    } catch(e) { console.error("Eroare initializare Firebase:", e); }
+    
+    const db = firebase.database();
+
+    // --- 2. LOGICA PAROLĂ ---
+    function protectedReset() {
+        let inputPass = prompt("⚠ ATENȚIE: Se vor șterge toate scorurile!\n\nIntrodu parola (cats2025):");
+        if (inputPass == null) return; 
+        if (inputPass.trim() === "cats2025") {
+            if(confirm("Parolă corectă. Ești sigur că vrei să începi un turneu nou?")) {
+                fullResetTournament();
+            }
+        } else {
+            alert("⛔ Parolă Incorectă!");
+        }
+    }
+
+    // --- 3. LOGICA APLICAȚIEI ---
+    
+    let data = {
+        teams: ["Team 1", "Team 2", "Team 3", "Team 4", "Team 5", "Team 6"],
+        phase1Matches: [],
+        phase2Teams: [],
+        phase2Matches: [],
+        bronzeMatch: { t1: "", t2: "", s1: 0, s2: 0 },
+        final: { t1: "", t2: "", s1: 0, s2: 0 },
+        currentPhase: 1
+    };
+
+    const p1Template = [ [0,1], [2,3], [4,5], [0,2], [1,4], [3,5], [0,3], [1,5], [2,4], [0,4], [1,3], [2,5], [0,5], [1,2], [3,4] ];
+    const p2Template = [ [0,3], [1,2], [0,2], [1,3], [0,1], [2,3] ];
+
+    db.ref('tournament').on('value', (snapshot) => {
+        const val = snapshot.val();
+        if (val) {
+            data = val;
+            renderAll();
+        }
+    });
+
+    function saveToDb() { 
+        db.ref('tournament').set(data).catch(err => alert("Eroare: " + err.message));
+    }
+
+    function updateTeamNamesOnly() {
+        const newTeams = [];
+        for(let i=0; i<6; i++) {
+            newTeams.push(document.getElementById('team'+i).value || "Team " + (i+1));
+        }
+        data.teams = newTeams;
+        saveToDb();
+        alert("✅ Numele echipelor au fost actualizate!");
+    }
+
+    function fullResetTournament() {
+        const newTeams = [];
+        for(let i=0; i<6; i++) {
+            newTeams.push(document.getElementById('team'+i).value || "Team " + (i+1));
+        }
+        // RESETAM TOTUL LA 0, NU LA NULL
+        const matches1 = p1Template.map(pair => ({ p1: pair[0], p2: pair[1], s1: 0, s2: 0 }));
+        data = {
+            teams: newTeams,
+            phase1Matches: matches1,
+            phase2Teams: [],
+            phase2Matches: [],
+            bronzeMatch: { t1: "", t2: "", s1: 0, s2: 0 },
+            final: { t1: "", t2: "", s1: 0, s2: 0 },
+            currentPhase: 1
+        };
+        saveToDb();
+    }
+
+    function updateMatchP1(index, isHome, value) {
+        if(value === "") value = 0; // Prevent empty strings
+        if(isHome) data.phase1Matches[index].s1 = parseInt(value); 
+        else data.phase1Matches[index].s2 = parseInt(value);
+        saveToDb();
+    }
+
+    function updateMatchP2(index, isHome, value) {
+        if(value === "") value = 0;
+        if(isHome) data.phase2Matches[index].s1 = parseInt(value); 
+        else data.phase2Matches[index].s2 = parseInt(value);
+        saveToDb();
+    }
+
+    function updateFinal() {
+        data.final.s1 = document.getElementById('final-s1').value;
+        data.final.s2 = document.getElementById('final-s2').value;
+        saveToDb();
+    }
+    function updateBronze() {
+        data.bronzeMatch.s1 = document.getElementById('bronze-s1').value;
+        data.bronzeMatch.s2 = document.getElementById('bronze-s2').value;
+        saveToDb();
+    }
+
+    function calculateStandings(teamsList, matches) {
+        let stats = teamsList.map((name, idx) => ({
+            id: idx, name: name, played: 0, wins: 0, loss: 0, legPlus: 0, legMinus: 0, pts: 0
+        }));
+
+        matches.forEach(m => {
+            // Calculam doar daca meciul NU e 0-0
+            const s1 = parseInt(m.s1 || 0);
+            const s2 = parseInt(m.s2 || 0);
+            
+            if(s1 > 0 || s2 > 0) {
+                stats[m.p1].played++; stats[m.p2].played++;
+                stats[m.p1].legPlus += s1; stats[m.p1].legMinus += s2;
+                stats[m.p2].legPlus += s2; stats[m.p2].legMinus += s1;
+                if(s1 > s2) { stats[m.p1].wins++; stats[m.p1].pts++; stats[m.p2].loss++; }
+                else { stats[m.p2].wins++; stats[m.p2].pts++; stats[m.p1].loss++; }
+            }
+        });
+
+        stats.sort((a, b) => {
+            if (b.pts !== a.pts) return b.pts - a.pts;
+            return (b.legPlus - b.legMinus) - (a.legPlus - a.legMinus);
+        });
+        return stats;
+    }
+
+    // --- LOGICA NOUA: Verificare Meciuri Jucate ---
+    function checkAllPlayed(matches) {
+        // Un meci este considerat jucat daca SCORUL NU ESTE 0-0
+        return matches.every(m => {
+            const s1 = parseInt(m.s1 || 0);
+            const s2 = parseInt(m.s2 || 0);
+            // Meciul nu e gata daca e 0-0
+            return (s1 > 0 || s2 > 0);
+        });
+    }
+
+    function startPhase2() {
+        if(!checkAllPlayed(data.phase1Matches)) {
+            alert("Nu ai completat toate meciurile din Faza 1!");
+            return;
+        }
+        const stats = calculateStandings(data.teams, data.phase1Matches);
+        const qualified = stats.slice(0, 4).map(s => s.name);
+        const matches2 = p2Template.map(pair => ({ p1: pair[0], p2: pair[1], s1: 0, s2: 0 }));
+
+        data.phase2Teams = qualified;
+        data.phase2Matches = matches2;
+        data.currentPhase = 2; // Abia acum avansam faza
+        saveToDb();
+    }
+
+    function startFinal() {
+        if(!checkAllPlayed(data.phase2Matches)) {
+            alert("Nu ai completat toate meciurile din Faza 2!");
+            return;
+        }
+        const stats = calculateStandings(data.phase2Teams, data.phase2Matches);
+        data.final.t1 = stats[0].name;
+        data.final.t2 = stats[1].name;
+        data.bronzeMatch.t1 = stats[2].name;
+        data.bronzeMatch.t2 = stats[3].name;
+        data.currentPhase = 3;
+        saveToDb();
+    }
+
+    // --- RENDER UI ---
+    function renderAll() {
+        data.teams.forEach((t, i) => { if(!document.getElementById('team'+i).value) document.getElementById('team'+i).value = t; });
+
+        // --- FAZA 1 ---
+        const stats1 = calculateStandings(data.teams, data.phase1Matches);
+        const tbody1 = document.getElementById('p1-standings');
+        tbody1.innerHTML = "";
+        stats1.forEach((s, i) => {
+            // FIX: "eliminated" apare DOAR daca faza > 1. Daca suntem in faza 1, nu arata nimic.
+            let rowClass = "";
+            if (data.currentPhase > 1) {
+                rowClass = i < 4 ? "qualified" : "eliminated";
+            }
+            tbody1.innerHTML += `<tr class="${rowClass}"><td>${i+1}</td><td>${s.name}</td><td>${s.played}</td><td>${s.wins}</td><td>${s.loss}</td><td>${s.legPlus - s.legMinus}</td><td><strong>${s.pts}</strong></td></tr>`;
+        });
+        
+        const matchesDiv1 = document.getElementById('p1-matches');
+        matchesDiv1.innerHTML = "";
+        data.phase1Matches.forEach((m, i) => {
+            matchesDiv1.innerHTML += `<div class="match-row"><div class="match-team" style="text-align:right">${data.teams[m.p1]}</div><div class="match-score"><input type="number" value="${m.s1}" onchange="updateMatchP1(${i}, true, this.value)"><input type="number" value="${m.s2}" onchange="updateMatchP1(${i}, false, this.value)"></div><div class="match-team" style="text-align:left">${data.teams[m.p2]}</div></div>`;
+        });
+
+        // Verificare Buton Faza 1
+        const allP1Played = checkAllPlayed(data.phase1Matches);
+        const btnP1 = document.getElementById('btn-p1');
+        const msgP1 = document.getElementById('msg-p1');
+        
+        // Butonul e activ DOAR daca toate meciurile sunt jucate
+        if (allP1Played) {
+            btnP1.disabled = false;
+            btnP1.classList.add('ready');
+            btnP1.innerText = "🏆 Calculează și Treci la Faza 2";
+            msgP1.style.display = 'none';
+        } else {
+            btnP1.disabled = true;
+            btnP1.classList.remove('ready');
+            btnP1.innerText = "⚠️ Meciuri incomplete...";
+            msgP1.style.display = 'block';
+        }
+
+        // --- FAZA 2 ---
+        // FIX: Ascunde complet Faza 2 daca suntem inca in Faza 1
+        if(data.currentPhase >= 2) {
+            document.getElementById('phase2').classList.remove('phase-hidden');
+            const stats2 = calculateStandings(data.phase2Teams, data.phase2Matches);
+            const tbody2 = document.getElementById('p2-standings');
+            tbody2.innerHTML = "";
+            stats2.forEach((s, i) => {
+                 // FIX: "eliminated" apare DOAR daca faza > 2.
+                 let rowClass = "";
+                 if(data.currentPhase > 2) {
+                     rowClass = i < 2 ? "qualified" : "eliminated";
+                 }
+                 tbody2.innerHTML += `<tr class="${rowClass}"><td>${i+1}</td><td>${s.name}</td><td>${s.wins}</td><td>${s.loss}</td><td>${s.legPlus - s.legMinus}</td><td><strong>${s.pts}</strong></td></tr>`;
+            });
+            const matchesDiv2 = document.getElementById('p2-matches');
+            matchesDiv2.innerHTML = "";
+            data.phase2Matches.forEach((m, i) => {
+                matchesDiv2.innerHTML += `<div class="match-row"><div class="match-team" style="text-align:right">${data.phase2Teams[m.p1]}</div><div class="match-score"><input type="number" value="${m.s1}" onchange="updateMatchP2(${i}, true, this.value)"><input type="number" value="${m.s2}" onchange="updateMatchP2(${i}, false, this.value)"></div><div class="match-team" style="text-align:left">${data.phase2Teams[m.p2]}</div></div>`;
+            });
+
+            const allP2Played = checkAllPlayed(data.phase2Matches);
+            const btnP2 = document.getElementById('btn-p2');
+            const msgP2 = document.getElementById('msg-p2');
+            if (allP2Played) {
+                btnP2.disabled = false;
+                btnP2.classList.add('ready');
+                btnP2.innerText = "🔥 Treci la Finale";
+                msgP2.style.display = 'none';
+            } else {
+                btnP2.disabled = true;
+                btnP2.classList.remove('ready');
+                btnP2.innerText = "⚠️ Meciuri incomplete...";
+                msgP2.style.display = 'block';
+            }
+        } else {
+            // Daca suntem in Faza 1, asigura-te ca Faza 2 e ascunsa
+            document.getElementById('phase2').classList.add('phase-hidden');
+        }
+
+        // --- FAZA 3 ---
+        if(data.currentPhase >= 3) {
+            document.getElementById('phase3').classList.remove('phase-hidden');
+            
+            if(data.bronzeMatch) {
+                document.getElementById('bronze-t1').innerText = data.bronzeMatch.t1;
+                document.getElementById('bronze-t2').innerText = data.bronzeMatch.t2;
+                document.getElementById('bronze-s1').value = data.bronzeMatch.s1;
+                document.getElementById('bronze-s2').value = data.bronzeMatch.s2;
+                
+                if(parseInt(data.bronzeMatch.s1) > 0 || parseInt(data.bronzeMatch.s2) > 0) {
+                    if(parseInt(data.bronzeMatch.s1) !== parseInt(data.bronzeMatch.s2)) {
+                        const bWinner = parseInt(data.bronzeMatch.s1) > parseInt(data.bronzeMatch.s2) ? data.bronzeMatch.t1 : data.bronzeMatch.t2;
+                        document.getElementById('bronze-winner').style.display = 'block';
+                        document.getElementById('bronze-winner').querySelector('span').innerText = bWinner;
+                    }
+                }
+            }
+
+            document.getElementById('final-t1').innerText = data.final.t1;
+            document.getElementById('final-t2').innerText = data.final.t2;
+            document.getElementById('final-s1').value = data.final.s1;
+            document.getElementById('final-s2').value = data.final.s2;
+
+            if(parseInt(data.final.s1) > 0 || parseInt(data.final.s2) > 0) {
+                 if(parseInt(data.final.s1) !== parseInt(data.final.s2)) {
+                    const winnerName = parseInt(data.final.s1) > parseInt(data.final.s2) ? data.final.t1 : data.final.t2;
+                    document.getElementById('gold-winner').style.display = 'block';
+                    document.getElementById('winner-name').innerText = winnerName;
+                 }
+            }
+        } else {
+            document.getElementById('phase3').classList.add('phase-hidden');
+        }
+    }
+</script>
+
+</body>
+</html>
