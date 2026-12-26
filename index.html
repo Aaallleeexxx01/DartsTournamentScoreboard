@@ -62,7 +62,7 @@ button:disabled{background:#444;color:#999;cursor:not-allowed}
   </section>
 
   <section id="s1" class="card" hidden>
-    <h2>Faza 1: Grupa (primul la 3)</h2>
+    <h2>Faza 1: Grupa (primul la 2)</h2>
     <div class="scroll"><table>
       <thead><tr><th>Loc</th><th>Echipa</th><th>MJ</th><th>V</th><th>Î</th><th>+/-</th><th>Pct</th></tr></thead>
       <tbody id="table"></tbody>
@@ -80,7 +80,7 @@ button:disabled{background:#444;color:#999;cursor:not-allowed}
   </section>
 
   <section id="s3" class="card" hidden>
-    <h2>Finale (primul la 5)</h2>
+    <h2>Finale (primul la 4)</h2>
     <h3 style="color:var(--bronze)">🥉 Finala mică</h3>
     <div id="mBronze"></div>
     <div id="wBronze" class="winner"></div>
@@ -163,7 +163,8 @@ function save(promise) {
 }
 
 /* ---------- Results ---------- */
-const target = key => key === 'bronze' || key === 'final' ? 5 : 3;
+// First to 2 in the group, 3 in the semifinals, 4 in both finals.
+const target = key => ({p1: 2, semis: 3, bronze: 4, final: 4})[key];
 const done = (m, t) => (m.s1 === t) !== (m.s2 === t);
 const winner = m => m.s1 > m.s2 ? m.p1 : m.p2;
 const loser = m => m.s1 > m.s2 ? m.p2 : m.p1;
@@ -171,7 +172,7 @@ const loser = m => m.s1 > m.s2 ? m.p2 : m.p1;
 // Order: points, leg difference, head-to-head, legs won, playoff.
 function standings() {
   const st = state.teams.map((name, id) => ({id, name, mj: 0, v: 0, l: 0, plus: 0, minus: 0, h2h: 0, po: state.playoff?.[id] || 0}));
-  const played = state.p1.filter(m => done(m, 3));
+  const played = state.p1.filter(m => done(m, target('p1')));
   for (const m of played) {
     for (const [id, own, opp] of [[m.p1, m.s1, m.s2], [m.p2, m.s2, m.s1]]) {
       const t = st[id];
@@ -199,11 +200,11 @@ function playoffWinner(id) {
 
 function startSemis() {
   const s = standings();
-  if (!state.p1.every(m => done(m, 3)) || s.slice(0, 4).some(t => t.tied)) return;
+  if (!state.p1.every(m => done(m, target('p1'))) || s.slice(0, 4).some(t => t.tied)) return;
   save(ref.update({phase: 2, semis: [match(s[0].id, s[3].id), match(s[1].id, s[2].id)]}));
 }
 function startFinals() {
-  if (!state.semis.every(m => done(m, 3))) return alert('Ambele semifinale trebuie terminate.');
+  if (!state.semis.every(m => done(m, target('semis')))) return alert('Ambele semifinale trebuie terminate.');
   const [a, b] = state.semis;
   save(ref.update({phase: 3, final: match(winner(a), winner(b)), bronze: match(loser(a), loser(b))}));
 }
@@ -253,7 +254,7 @@ function render() {
   state.teams.forEach((name, i) => { const el = $('team' + i); if (el && el.id !== focused) el.value = name; });
 
   const s = standings();
-  const allDone = state.p1.every(m => done(m, 3));
+  const allDone = state.p1.every(m => done(m, target('p1')));
   const tie = allDone && s.slice(0, 4).some(t => t.tied);
   $('table').innerHTML = s.map((t, i) => `<tr class="${state.phase > 1 ? (i < 4 ? 'qualified' : 'out') : ''}">
     <td>${i + 1}</td><td>${esc(t.name)} ${tie && t.tied && state.phase === 1 ? `<button onclick="playoffWinner(${t.id})">A câștigat barajul</button>` : ''}</td>
@@ -264,13 +265,13 @@ function render() {
 
   if (state.phase >= 2) {
     $('m2').innerHTML = state.semis.map((m, i) => row(m, 'semis', i)).join('');
-    $('next2').disabled = state.phase !== 2 || !state.semis.every(m => done(m, 3));
+    $('next2').disabled = state.phase !== 2 || !state.semis.every(m => done(m, target('semis')));
   }
   if (state.phase === 3) {
     for (const [key, box, win, label] of [['bronze', 'mBronze', 'wBronze', 'Locul 3'], ['final', 'mFinal', 'wFinal', '🏆 Câștigător']]) {
       const m = state[key];
       $(box).innerHTML = row(m, key);
-      $(win).textContent = done(m, 5) ? `${label}: ${state.teams[winner(m)]}` : '';
+      $(win).textContent = done(m, target(key)) ? `${label}: ${state.teams[winner(m)]}` : '';
     }
   }
   if (focused) $(focused)?.focus();
