@@ -58,6 +58,13 @@
             font-size: 1.1em;
             border-radius: 4px;
         }
+        
+        /* Input dezactivat (Locked) */
+        input[type="number"]:disabled {
+            background: #333;
+            color: #777;
+            border-color: #333;
+        }
 
         input[type="text"] {
             background: #111;
@@ -85,7 +92,6 @@
         .btn-danger { background-color: var(--accent-red); }
         .btn-danger:hover { background-color: #b71c2f; }
         
-        /* Buton inactiv (gri) vs activ (verde) */
         .btn-action { 
             background-color: #444; 
             width: 100%; 
@@ -106,6 +112,17 @@
             box-shadow: 0 0 10px rgba(0,255,0,0.2);
         }
 
+        /* Lock Button Style */
+        .btn-lock {
+            background: none;
+            border: none;
+            font-size: 1.2em;
+            padding: 5px;
+            margin: 0 0 0 10px;
+            cursor: pointer;
+        }
+        .btn-lock:hover { transform: scale(1.1); }
+
         .match-row {
             display: flex;
             justify-content: space-between;
@@ -114,15 +131,11 @@
             border-bottom: 1px solid #444;
         }
         .match-team { flex: 1; font-weight: bold; }
-        .match-score { flex: 0 0 120px; display: flex; gap: 10px; justify-content: center; }
+        .match-score { flex: 0 0 150px; display: flex; gap: 10px; justify-content: center; align-items: center; }
 
         .phase-hidden { display: none !important; }
-        
-        /* CSS pentru starea de calificare/eliminare */
         .qualified { color: var(--accent-gold); font-weight: bold; }
         .eliminated { color: #666; text-decoration: line-through; opacity: 0.7; }
-        
-        /* Mesaje de avertizare */
         .warning-msg { color: #888; font-size: 0.9em; margin-top: 5px; font-style: italic; }
 
         .bronze-section { border: 2px solid var(--accent-bronze); margin-bottom: 30px; padding: 15px; border-radius: 8px; }
@@ -151,7 +164,7 @@
     </div>
 
     <div id="phase1" class="card">
-        <h2>Faza 1: Grupa Mare (Best of 5)</h2>
+        <h2>Faza 1: Grupa Mare (Primul la 3)</h2>
         <table>
             <thead>
                 <tr>
@@ -170,11 +183,11 @@
         <h3>Meciuri Faza 1</h3>
         <div id="p1-matches"></div>
         <button id="btn-p1" class="btn-action" onclick="startPhase2()" disabled>🏆 Calculează și Treci la Faza 2</button>
-        <div id="msg-p1" class="warning-msg">(Completează toate scorurile.)</div>
+        <div id="msg-p1" class="warning-msg">(Meciurile trebuie să se termine cu scorul de 3)</div>
     </div>
 
     <div id="phase2" class="card phase-hidden">
-        <h2>Faza 2: Grupa de Aur</h2>
+        <h2>Faza 2: Grupa de Aur (Primul la 3)</h2>
         <table>
             <thead>
                 <tr>
@@ -191,11 +204,11 @@
         <h3>Meciuri Faza 2</h3>
         <div id="p2-matches"></div>
         <button id="btn-p2" class="btn-action" onclick="startFinal()" disabled>🔥 Treci la Finale</button>
-        <div id="msg-p2" class="warning-msg">(Completează toate scorurile.)</div>
+        <div id="msg-p2" class="warning-msg">(Meciurile trebuie să se termine cu scorul de 3)</div>
     </div>
 
     <div id="phase3" class="card phase-hidden">
-        <h2>🏆 FINALELE TURNEULUI 🏆</h2>
+        <h2>🏆 FINALELE TURNEULUI (Primul la 5) 🏆</h2>
         
         <div class="bronze-section">
             <div style="color: var(--accent-bronze); font-size: 1.4em; margin-bottom:10px;">🥉 Finala Mică 🥉</div>
@@ -203,9 +216,10 @@
                 <span id="bronze-t1" style="color: var(--accent-bronze)">Echipa 3</span> vs <span id="bronze-t2" style="color: var(--accent-bronze)">Echipa 4</span>
             </div>
             <div class="match-score" style="justify-content: center;">
-                <input type="number" id="bronze-s1" min="0" onchange="updateBronze()">
+                <input type="number" id="bronze-s1" min="0" max="5" oninput="limitScore(this, 5)" onchange="updateBronze()">
                 <span>-</span>
-                <input type="number" id="bronze-s2" min="0" onchange="updateBronze()">
+                <input type="number" id="bronze-s2" min="0" max="5" oninput="limitScore(this, 5)" onchange="updateBronze()">
+                <button class="btn-lock" onclick="toggleLock('bronze', 0)">🔓</button>
             </div>
             <div id="bronze-winner" class="winner-text" style="color: var(--accent-bronze);">CÂȘTIGĂTOR LOC 3: <span></span></div>
         </div>
@@ -216,9 +230,10 @@
                 <span id="final-t1" style="color: var(--accent-gold)">Echipa 1</span> <br>vs<br> <span id="final-t2" style="color: var(--accent-gold)">Echipa 2</span>
             </div>
             <div class="match-score" style="justify-content: center;">
-                <input type="number" id="final-s1" min="0" onchange="updateFinal()">
+                <input type="number" id="final-s1" min="0" max="5" oninput="limitScore(this, 5)" onchange="updateFinal()">
                 <span>-</span>
-                <input type="number" id="final-s2" min="0" onchange="updateFinal()">
+                <input type="number" id="final-s2" min="0" max="5" oninput="limitScore(this, 5)" onchange="updateFinal()">
+                <button class="btn-lock" onclick="toggleLock('final', 0)">🔓</button>
             </div>
             <h1 id="gold-winner" class="winner-text" style="color: var(--accent-gold); border:none; display:none;">CÂȘTIGĂTOR TURNEU: <br><span id="winner-name"></span></h1>
         </div>
@@ -238,38 +253,37 @@ const firebaseConfig = {
 };
 
 
-    // Inițializare Firebase
-    try {
-        firebase.initializeApp(firebaseConfig);
-    } catch(e) { console.error("Eroare initializare Firebase:", e); }
-    
+    try { firebase.initializeApp(firebaseConfig); } catch(e) { console.error(e); }
     const db = firebase.database();
 
-    // --- 2. LOGICA PAROLĂ ---
+    // --- 2. LOGICA PAROLĂ GENERALĂ ---
+    function checkPass() {
+        let inputPass = prompt("🔑 Introdu parola:");
+        if (inputPass != null && inputPass.trim() === "cats2025") return true;
+        if (inputPass != null) alert("⛔ Parolă Incorectă!");
+        return false;
+    }
+
     function protectedReset() {
-        let inputPass = prompt("⚠ ATENȚIE: Se vor șterge toate scorurile!\n\nIntrodu parola (cats2025):");
-        if (inputPass == null) return; 
-        if (inputPass.trim() === "cats2025") {
-            if(confirm("Parolă corectă. Ești sigur că vrei să începi un turneu nou?")) {
-                fullResetTournament();
-            }
-        } else {
-            alert("⛔ Parolă Incorectă!");
+        if(checkPass()) {
+            if(confirm("Ești sigur că vrei să începi un turneu nou?")) fullResetTournament();
         }
     }
 
     // --- 3. LOGICA APLICAȚIEI ---
     
+    // Adaugam proprietatea 'locked' in structura
     let data = {
         teams: ["Team 1", "Team 2", "Team 3", "Team 4", "Team 5", "Team 6"],
         phase1Matches: [],
         phase2Teams: [],
         phase2Matches: [],
-        bronzeMatch: { t1: "", t2: "", s1: 0, s2: 0 },
-        final: { t1: "", t2: "", s1: 0, s2: 0 },
+        bronzeMatch: { t1: "", t2: "", s1: 0, s2: 0, locked: false },
+        final: { t1: "", t2: "", s1: 0, s2: 0, locked: false },
         currentPhase: 1
     };
 
+    // Template cu locked: false
     const p1Template = [ [0,1], [2,3], [4,5], [0,2], [1,4], [3,5], [0,3], [1,5], [2,4], [0,4], [1,3], [2,5], [0,5], [1,2], [3,4] ];
     const p2Template = [ [0,3], [1,2], [0,2], [1,3], [0,1], [2,3] ];
 
@@ -281,9 +295,7 @@ const firebaseConfig = {
         }
     });
 
-    function saveToDb() { 
-        db.ref('tournament').set(data).catch(err => alert("Eroare: " + err.message));
-    }
+    function saveToDb() { db.ref('tournament').set(data).catch(err => alert("Eroare: " + err.message)); }
 
     function updateTeamNamesOnly() {
         const newTeams = [];
@@ -300,22 +312,43 @@ const firebaseConfig = {
         for(let i=0; i<6; i++) {
             newTeams.push(document.getElementById('team'+i).value || "Team " + (i+1));
         }
-        // RESETAM TOTUL LA 0, NU LA NULL
-        const matches1 = p1Template.map(pair => ({ p1: pair[0], p2: pair[1], s1: 0, s2: 0 }));
+        const matches1 = p1Template.map(pair => ({ p1: pair[0], p2: pair[1], s1: 0, s2: 0, locked: false }));
         data = {
             teams: newTeams,
             phase1Matches: matches1,
             phase2Teams: [],
             phase2Matches: [],
-            bronzeMatch: { t1: "", t2: "", s1: 0, s2: 0 },
-            final: { t1: "", t2: "", s1: 0, s2: 0 },
+            bronzeMatch: { t1: "", t2: "", s1: 0, s2: 0, locked: false },
+            final: { t1: "", t2: "", s1: 0, s2: 0, locked: false },
             currentPhase: 1
         };
         saveToDb();
     }
 
+    // --- LIMITARE SCOR (INPUT VALIDATION) ---
+    function limitScore(input, max) {
+        if(input.value > max) input.value = max;
+        if(input.value < 0) input.value = 0;
+    }
+
+    // --- LOGICA LOCK ---
+    function toggleLock(phase, index) {
+        if(!checkPass()) return; // Cere parola
+
+        if (phase === 1) {
+            data.phase1Matches[index].locked = !data.phase1Matches[index].locked;
+        } else if (phase === 2) {
+            data.phase2Matches[index].locked = !data.phase2Matches[index].locked;
+        } else if (phase === 'bronze') {
+            data.bronzeMatch.locked = !data.bronzeMatch.locked;
+        } else if (phase === 'final') {
+            data.final.locked = !data.final.locked;
+        }
+        saveToDb();
+    }
+
     function updateMatchP1(index, isHome, value) {
-        if(value === "") value = 0; // Prevent empty strings
+        if(value === "") value = 0;
         if(isHome) data.phase1Matches[index].s1 = parseInt(value); 
         else data.phase1Matches[index].s2 = parseInt(value);
         saveToDb();
@@ -345,10 +378,8 @@ const firebaseConfig = {
         }));
 
         matches.forEach(m => {
-            // Calculam doar daca meciul NU e 0-0
             const s1 = parseInt(m.s1 || 0);
             const s2 = parseInt(m.s2 || 0);
-            
             if(s1 > 0 || s2 > 0) {
                 stats[m.p1].played++; stats[m.p2].played++;
                 stats[m.p1].legPlus += s1; stats[m.p1].legMinus += s2;
@@ -365,35 +396,36 @@ const firebaseConfig = {
         return stats;
     }
 
-    // --- LOGICA NOUA: Verificare Meciuri Jucate ---
-    function checkAllPlayed(matches) {
-        // Un meci este considerat jucat daca SCORUL NU ESTE 0-0
+    // --- CHECK COMPLETION CU LIMITA ---
+    function checkAllPlayed(matches, targetScore) {
         return matches.every(m => {
             const s1 = parseInt(m.s1 || 0);
             const s2 = parseInt(m.s2 || 0);
-            // Meciul nu e gata daca e 0-0
-            return (s1 > 0 || s2 > 0);
+            // Cineva trebuie sa aiba scorul maxim (3 sau 5), celalalt mai putin
+            return (s1 === targetScore && s2 < targetScore) || (s2 === targetScore && s1 < targetScore);
         });
     }
 
     function startPhase2() {
-        if(!checkAllPlayed(data.phase1Matches)) {
-            alert("Nu ai completat toate meciurile din Faza 1!");
+        // Validam limita de 3 pentru Faza 1
+        if(!checkAllPlayed(data.phase1Matches, 3)) {
+            alert("⚠️ EROARE: Meciurile din Faza 1 trebuie să se termine când un jucător ajunge la 3!\nExemple valide: 3-0, 3-1, 3-2.");
             return;
         }
         const stats = calculateStandings(data.teams, data.phase1Matches);
         const qualified = stats.slice(0, 4).map(s => s.name);
-        const matches2 = p2Template.map(pair => ({ p1: pair[0], p2: pair[1], s1: 0, s2: 0 }));
+        const matches2 = p2Template.map(pair => ({ p1: pair[0], p2: pair[1], s1: 0, s2: 0, locked: false }));
 
         data.phase2Teams = qualified;
         data.phase2Matches = matches2;
-        data.currentPhase = 2; // Abia acum avansam faza
+        data.currentPhase = 2;
         saveToDb();
     }
 
     function startFinal() {
-        if(!checkAllPlayed(data.phase2Matches)) {
-            alert("Nu ai completat toate meciurile din Faza 2!");
+        // Validam limita de 3 pentru Faza 2
+        if(!checkAllPlayed(data.phase2Matches, 3)) {
+            alert("⚠️ EROARE: Meciurile din Faza 2 trebuie să se termine când un jucător ajunge la 3!");
             return;
         }
         const stats = calculateStandings(data.phase2Teams, data.phase2Matches);
@@ -414,75 +446,76 @@ const firebaseConfig = {
         const tbody1 = document.getElementById('p1-standings');
         tbody1.innerHTML = "";
         stats1.forEach((s, i) => {
-            // FIX: "eliminated" apare DOAR daca faza > 1. Daca suntem in faza 1, nu arata nimic.
-            let rowClass = "";
-            if (data.currentPhase > 1) {
-                rowClass = i < 4 ? "qualified" : "eliminated";
-            }
+            let rowClass = (data.currentPhase > 1) ? (i < 4 ? "qualified" : "eliminated") : "";
             tbody1.innerHTML += `<tr class="${rowClass}"><td>${i+1}</td><td>${s.name}</td><td>${s.played}</td><td>${s.wins}</td><td>${s.loss}</td><td>${s.legPlus - s.legMinus}</td><td><strong>${s.pts}</strong></td></tr>`;
         });
         
         const matchesDiv1 = document.getElementById('p1-matches');
         matchesDiv1.innerHTML = "";
         data.phase1Matches.forEach((m, i) => {
-            matchesDiv1.innerHTML += `<div class="match-row"><div class="match-team" style="text-align:right">${data.teams[m.p1]}</div><div class="match-score"><input type="number" value="${m.s1}" onchange="updateMatchP1(${i}, true, this.value)"><input type="number" value="${m.s2}" onchange="updateMatchP1(${i}, false, this.value)"></div><div class="match-team" style="text-align:left">${data.teams[m.p2]}</div></div>`;
+            const disabledAttr = m.locked ? "disabled" : "";
+            const lockIcon = m.locked ? "🔒" : "🔓";
+            matchesDiv1.innerHTML += `
+                <div class="match-row">
+                    <div class="match-team" style="text-align:right">${data.teams[m.p1]}</div>
+                    <div class="match-score">
+                        <input type="number" value="${m.s1}" min="0" max="3" oninput="limitScore(this, 3)" onchange="updateMatchP1(${i}, true, this.value)" ${disabledAttr}>
+                        <input type="number" value="${m.s2}" min="0" max="3" oninput="limitScore(this, 3)" onchange="updateMatchP1(${i}, false, this.value)" ${disabledAttr}>
+                        <button class="btn-lock" onclick="toggleLock(1, ${i})">${lockIcon}</button>
+                    </div>
+                    <div class="match-team" style="text-align:left">${data.teams[m.p2]}</div>
+                </div>`;
         });
 
-        // Verificare Buton Faza 1
-        const allP1Played = checkAllPlayed(data.phase1Matches);
-        const btnP1 = document.getElementById('btn-p1');
-        const msgP1 = document.getElementById('msg-p1');
-        
-        // Butonul e activ DOAR daca toate meciurile sunt jucate
-        if (allP1Played) {
-            btnP1.disabled = false;
-            btnP1.classList.add('ready');
-            btnP1.innerText = "🏆 Calculează și Treci la Faza 2";
-            msgP1.style.display = 'none';
+        // Verificare Buton Faza 1 (Limita 3)
+        if (checkAllPlayed(data.phase1Matches, 3)) {
+            document.getElementById('btn-p1').disabled = false;
+            document.getElementById('btn-p1').classList.add('ready');
+            document.getElementById('msg-p1').style.display = 'none';
         } else {
-            btnP1.disabled = true;
-            btnP1.classList.remove('ready');
-            btnP1.innerText = "⚠️ Meciuri incomplete...";
-            msgP1.style.display = 'block';
+            document.getElementById('btn-p1').disabled = true;
+            document.getElementById('btn-p1').classList.remove('ready');
+            document.getElementById('msg-p1').style.display = 'block';
         }
 
         // --- FAZA 2 ---
-        // FIX: Ascunde complet Faza 2 daca suntem inca in Faza 1
         if(data.currentPhase >= 2) {
             document.getElementById('phase2').classList.remove('phase-hidden');
             const stats2 = calculateStandings(data.phase2Teams, data.phase2Matches);
             const tbody2 = document.getElementById('p2-standings');
             tbody2.innerHTML = "";
             stats2.forEach((s, i) => {
-                 // FIX: "eliminated" apare DOAR daca faza > 2.
-                 let rowClass = "";
-                 if(data.currentPhase > 2) {
-                     rowClass = i < 2 ? "qualified" : "eliminated";
-                 }
+                 let rowClass = (data.currentPhase > 2) ? (i < 2 ? "qualified" : "eliminated") : "";
                  tbody2.innerHTML += `<tr class="${rowClass}"><td>${i+1}</td><td>${s.name}</td><td>${s.wins}</td><td>${s.loss}</td><td>${s.legPlus - s.legMinus}</td><td><strong>${s.pts}</strong></td></tr>`;
             });
             const matchesDiv2 = document.getElementById('p2-matches');
             matchesDiv2.innerHTML = "";
             data.phase2Matches.forEach((m, i) => {
-                matchesDiv2.innerHTML += `<div class="match-row"><div class="match-team" style="text-align:right">${data.phase2Teams[m.p1]}</div><div class="match-score"><input type="number" value="${m.s1}" onchange="updateMatchP2(${i}, true, this.value)"><input type="number" value="${m.s2}" onchange="updateMatchP2(${i}, false, this.value)"></div><div class="match-team" style="text-align:left">${data.phase2Teams[m.p2]}</div></div>`;
+                const disabledAttr = m.locked ? "disabled" : "";
+                const lockIcon = m.locked ? "🔒" : "🔓";
+                matchesDiv2.innerHTML += `
+                    <div class="match-row">
+                        <div class="match-team" style="text-align:right">${data.phase2Teams[m.p1]}</div>
+                        <div class="match-score">
+                            <input type="number" value="${m.s1}" min="0" max="3" oninput="limitScore(this, 3)" onchange="updateMatchP2(${i}, true, this.value)" ${disabledAttr}>
+                            <input type="number" value="${m.s2}" min="0" max="3" oninput="limitScore(this, 3)" onchange="updateMatchP2(${i}, false, this.value)" ${disabledAttr}>
+                            <button class="btn-lock" onclick="toggleLock(2, ${i})">${lockIcon}</button>
+                        </div>
+                        <div class="match-team" style="text-align:left">${data.phase2Teams[m.p2]}</div>
+                    </div>`;
             });
 
-            const allP2Played = checkAllPlayed(data.phase2Matches);
-            const btnP2 = document.getElementById('btn-p2');
-            const msgP2 = document.getElementById('msg-p2');
-            if (allP2Played) {
-                btnP2.disabled = false;
-                btnP2.classList.add('ready');
-                btnP2.innerText = "🔥 Treci la Finale";
-                msgP2.style.display = 'none';
+            // Verificare Buton Faza 2 (Limita 3)
+            if (checkAllPlayed(data.phase2Matches, 3)) {
+                document.getElementById('btn-p2').disabled = false;
+                document.getElementById('btn-p2').classList.add('ready');
+                document.getElementById('msg-p2').style.display = 'none';
             } else {
-                btnP2.disabled = true;
-                btnP2.classList.remove('ready');
-                btnP2.innerText = "⚠️ Meciuri incomplete...";
-                msgP2.style.display = 'block';
+                document.getElementById('btn-p2').disabled = true;
+                document.getElementById('btn-p2').classList.remove('ready');
+                document.getElementById('msg-p2').style.display = 'block';
             }
         } else {
-            // Daca suntem in Faza 1, asigura-te ca Faza 2 e ascunsa
             document.getElementById('phase2').classList.add('phase-hidden');
         }
 
@@ -490,32 +523,48 @@ const firebaseConfig = {
         if(data.currentPhase >= 3) {
             document.getElementById('phase3').classList.remove('phase-hidden');
             
+            // Finala Mica
             if(data.bronzeMatch) {
                 document.getElementById('bronze-t1').innerText = data.bronzeMatch.t1;
                 document.getElementById('bronze-t2').innerText = data.bronzeMatch.t2;
                 document.getElementById('bronze-s1').value = data.bronzeMatch.s1;
                 document.getElementById('bronze-s2').value = data.bronzeMatch.s2;
                 
-                if(parseInt(data.bronzeMatch.s1) > 0 || parseInt(data.bronzeMatch.s2) > 0) {
-                    if(parseInt(data.bronzeMatch.s1) !== parseInt(data.bronzeMatch.s2)) {
-                        const bWinner = parseInt(data.bronzeMatch.s1) > parseInt(data.bronzeMatch.s2) ? data.bronzeMatch.t1 : data.bronzeMatch.t2;
-                        document.getElementById('bronze-winner').style.display = 'block';
-                        document.getElementById('bronze-winner').querySelector('span').innerText = bWinner;
-                    }
+                // Lock Logic
+                const bLockBtn = document.querySelector('#phase3 .bronze-section .btn-lock');
+                bLockBtn.innerText = data.bronzeMatch.locked ? "🔒" : "🔓";
+                document.getElementById('bronze-s1').disabled = data.bronzeMatch.locked;
+                document.getElementById('bronze-s2').disabled = data.bronzeMatch.locked;
+                
+                // Winner logic (Limita 5)
+                const s1 = parseInt(data.bronzeMatch.s1 || 0);
+                const s2 = parseInt(data.bronzeMatch.s2 || 0);
+                if(s1 === 5 || s2 === 5) {
+                    const bWinner = s1 > s2 ? data.bronzeMatch.t1 : data.bronzeMatch.t2;
+                    document.getElementById('bronze-winner').style.display = 'block';
+                    document.getElementById('bronze-winner').querySelector('span').innerText = bWinner;
                 }
             }
 
+            // Finala Mare
             document.getElementById('final-t1').innerText = data.final.t1;
             document.getElementById('final-t2').innerText = data.final.t2;
             document.getElementById('final-s1').value = data.final.s1;
             document.getElementById('final-s2').value = data.final.s2;
+            
+            // Lock Logic
+            const gLockBtn = document.querySelector('#phase3 .gold-section .btn-lock');
+            gLockBtn.innerText = data.final.locked ? "🔒" : "🔓";
+            document.getElementById('final-s1').disabled = data.final.locked;
+            document.getElementById('final-s2').disabled = data.final.locked;
 
-            if(parseInt(data.final.s1) > 0 || parseInt(data.final.s2) > 0) {
-                 if(parseInt(data.final.s1) !== parseInt(data.final.s2)) {
-                    const winnerName = parseInt(data.final.s1) > parseInt(data.final.s2) ? data.final.t1 : data.final.t2;
-                    document.getElementById('gold-winner').style.display = 'block';
-                    document.getElementById('winner-name').innerText = winnerName;
-                 }
+            // Winner logic (Limita 5)
+            const f1 = parseInt(data.final.s1 || 0);
+            const f2 = parseInt(data.final.s2 || 0);
+            if(f1 === 5 || f2 === 5) {
+                const winnerName = f1 > f2 ? data.final.t1 : data.final.t2;
+                document.getElementById('gold-winner').style.display = 'block';
+                document.getElementById('winner-name').innerText = winnerName;
             }
         } else {
             document.getElementById('phase3').classList.add('phase-hidden');
