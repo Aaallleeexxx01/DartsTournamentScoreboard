@@ -57,7 +57,7 @@ button:disabled{background:#444;color:#999;cursor:not-allowed}
     </label>
     <div id="inputs" class="grid"></div>
     <button onclick="rename()">Actualizează numele</button>
-    <button class="danger" onclick="newTournament()">⚠️ Turneu nou</button>
+    <button id="start" class="danger" onclick="newTournament()">⚠️ Turneu nou</button>
     <button onclick="goBack()">↩ Înapoi o fază</button>
   </section>
 
@@ -143,15 +143,19 @@ function schedule(n) {
 }
 const match = (a, b) => ({p1: a, p2: b, s1: 0, s2: 0, locked: false});
 
+// One button: starts a tournament, or ends the current one so setup unlocks.
 function newTournament() {
-  if (!auth() || !confirm('Ștergi turneul actual și începi unul nou?')) return;
+  if (!auth()) return;
+  if (state) {
+    if (confirm('Ștergi turneul actual? Scorurile se pierd.')) save(ref.remove());
+    return;
+  }
   const teams = readNames();
   save(ref.set({v: 2, teams, phase: 1, p1: schedule(teams.length)}));
 }
 function rename() {
   if (!auth()) return;
-  if (!state) return alert('Începe mai întâi un turneu nou.');
-  if (+$('count').value !== state.teams.length) return alert('Pentru alt număr de echipe apasă „Turneu nou”.');
+  if (!state) return alert('Pornește mai întâi turneul.');
   save(ref.child('teams').set(readNames()));
 }
 function save(promise) {
@@ -240,7 +244,9 @@ function row(m, key, i = 0) {
 function render() {
   const focused = document.activeElement?.id;
   [1, 2, 3].forEach(p => $('s' + p).hidden = !state || state.phase < p);
-  if (!state) return;
+  $('count').disabled = !!state;   // team number is fixed during a tournament
+  $('start').textContent = state ? '⚠️ Turneu nou' : '▶ Start turneu';
+  if (!state) { lastCount = 0; return; }
 
   const n = state.teams.length;
   if (n !== lastCount) { lastCount = n; $('count').value = n; drawInputs(n, state.teams); }
@@ -280,7 +286,7 @@ ref.on('value', snap => {
   const val = snap.val();
   loaded = true;
   state = val?.v === 2 ? val : null;
-  $('status').textContent = state ? 'Conectat și sincronizat' : 'Conectat. Alege echipele și apasă „Turneu nou”.';
+  $('status').textContent = state ? 'Conectat și sincronizat' : 'Conectat. Alege echipele și apasă „Start turneu”.';
   render();
 }, e => $('status').textContent = 'Eroare citire: ' + e.message);
 </script>
