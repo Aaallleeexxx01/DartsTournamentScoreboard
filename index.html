@@ -33,6 +33,9 @@ button:disabled{background:#444;color:#999;cursor:not-allowed}
 .match>span:first-child{text-align:right} .match>span:last-child{text-align:left}
 .qualified{color:var(--gold);font-weight:bold}
 .out{opacity:.5}
+.series{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+.series>div{min-width:0}
+#inputs div input{margin-bottom:10px}
 .note{color:#999;font-size:.9em}
 .winner{color:var(--gold);font-size:1.3em;font-weight:bold}
 </style>
@@ -52,7 +55,7 @@ button:disabled{background:#444;color:#999;cursor:not-allowed}
     <h3>Configurare echipe</h3>
     <label>Număr de echipe:
       <select id="count" onchange="drawInputs(+this.value)">
-        <option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option>
+        <option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
       </select>
     </label>
     <div id="inputs" class="grid"></div>
@@ -62,13 +65,8 @@ button:disabled{background:#444;color:#999;cursor:not-allowed}
   </section>
 
   <section id="s1" class="card" hidden>
-    <h2>Faza 1: Grupa (primul la 2)</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>Loc</th><th>Echipa</th><th>MJ</th><th>V</th><th>Î</th><th>+/-</th><th>Pct</th></tr></thead>
-      <tbody id="table"></tbody>
-    </table></div>
-    <h3>Meciuri</h3>
-    <div id="m1"></div>
+    <h2>Faza 1: Grupe (primul la 2)</h2>
+    <div id="groups" class="series"></div>
     <button id="next1" onclick="startSemis()">Treci la semifinale</button>
     <div id="msg" class="note"></div>
   </section>
@@ -106,13 +104,21 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 let state = null, loaded = false, lastCount = 0;
 
 /* ---------- Setup ---------- */
-function drawInputs(n, names) {
-  const old = [...$('inputs').children].map(i => i.value);
-  $('inputs').innerHTML = Array.from({length: n}, (_, i) =>
-    `<input type="text" id="team${i}" placeholder="Echipa ${i + 1}">`).join('');
-  [...$('inputs').children].forEach((el, i) => el.value = (names || old)[i] || '');
+// From 9 teams up there are two series: the first half of the names is Series 1.
+function groups(n) {
+  const ids = [...Array(n).keys()], half = Math.ceil(n / 2);
+  return n < 9 ? [ids] : [ids.slice(0, half), ids.slice(half)];
 }
-const readNames = () => [...$('inputs').children].map((el, i) => el.value.trim() || `Team ${i + 1}`);
+const inputs = () => [...$('inputs').querySelectorAll('input')];
+function drawInputs(n, names) {
+  const old = inputs().map(i => i.value);
+  const field = i => `<input type="text" id="team${i}" placeholder="Echipa ${i + 1}">`;
+  const g = groups(n);
+  $('inputs').innerHTML = g.length === 1 ? g[0].map(field).join('')
+    : g.map((ids, k) => `<div><h3>Seria ${k + 1} · Panou ${k + 1}</h3>${ids.map(field).join('')}</div>`).join('');
+  inputs().forEach((el, i) => el.value = (names || old)[i] || '');
+}
+const readNames = () => inputs().map((el, i) => el.value.trim() || `Team ${i + 1}`);
 
 const isAdmin = () => !!firebase.auth().currentUser;
 function auth() {
@@ -128,9 +134,9 @@ function login() {
 }
 
 // Circle method: one team stays put, the others rotate, so rest is spread evenly.
-function schedule(n) {
-  const ids = [...Array(n).keys()];
-  if (n % 2) ids.push(null);            // odd number: null means "rest"
+function schedule(teamIds) {
+  const ids = [...teamIds];
+  if (ids.length % 2) ids.push(null);   // odd number: null means "rest"
   const out = [];
   for (let r = 0; r < ids.length - 1; r++) {
     for (let i = 0; i < ids.length / 2; i++) {
@@ -151,7 +157,7 @@ function newTournament() {
     return;
   }
   const teams = readNames();
-  save(ref.set({v: 2, teams, phase: 1, p1: schedule(teams.length)}));
+  save(ref.set({v: 2, teams, phase: 1, p1: groups(teams.length).flatMap(schedule)}));
 }
 function rename() {
   if (!auth()) return;
@@ -170,12 +176,13 @@ const winner = m => m.s1 > m.s2 ? m.p1 : m.p2;
 const loser = m => m.s1 > m.s2 ? m.p2 : m.p1;
 
 // Order: points, leg difference, head-to-head, legs won, playoff.
-function standings() {
-  const st = state.teams.map((name, id) => ({id, name, mj: 0, v: 0, l: 0, plus: 0, minus: 0, h2h: 0, po: state.playoff?.[id] || 0}));
-  const played = state.p1.filter(m => done(m, target('p1')));
+function standings(ids) {
+  const st = ids.map(id => ({id, name: state.teams[id], mj: 0, v: 0, l: 0, plus: 0, minus: 0, h2h: 0, po: state.playoff?.[id] || 0}));
+  const played = state.p1.filter(m => ids.includes(m.p1) && done(m, target('p1')));
+  const of = id => st.find(t => t.id === id);
   for (const m of played) {
     for (const [id, own, opp] of [[m.p1, m.s1, m.s2], [m.p2, m.s2, m.s1]]) {
-      const t = st[id];
+      const t = of(id);
       t.mj++; t.plus += own; t.minus += opp;
       own > opp ? t.v++ : t.l++;
     }
@@ -183,7 +190,7 @@ function standings() {
   const diff = t => t.plus - t.minus;
   const level = (a, b) => a.v === b.v && diff(a) === diff(b);
   for (const m of played) {
-    if (level(st[m.p1], st[m.p2])) st[winner(m)].h2h++;
+    if (level(of(m.p1), of(m.p2))) of(winner(m)).h2h++;
   }
   const compare = (a, b) => b.v - a.v || diff(b) - diff(a) || b.h2h - a.h2h || b.plus - a.plus || b.po - a.po;
   st.sort(compare);
@@ -198,10 +205,18 @@ function playoffWinner(id) {
   save(ref.child('playoff/' + id).set(Math.min(101, ...used) - 1));
 }
 
+// Top 4 qualify from one group, top 2 from each of two series.
+const spots = () => groups(state.teams.length).length === 1 ? 4 : 2;
+const blocked = table => table.slice(0, spots()).some(t => t.tied);
 function startSemis() {
-  const s = standings();
-  if (!state.p1.every(m => done(m, target('p1'))) || s.slice(0, 4).some(t => t.tied)) return;
-  save(ref.update({phase: 2, semis: [match(s[0].id, s[3].id), match(s[1].id, s[2].id)]}));
+  if (!state.p1.every(m => done(m, target('p1')))) return;
+  const tables = groups(state.teams.length).map(standings);
+  if (tables.some(blocked)) return;
+  const [a, b] = tables;
+  const semis = b
+    ? [match(a[0].id, b[1].id), match(b[0].id, a[1].id)]
+    : [match(a[0].id, a[3].id), match(a[1].id, a[2].id)];
+  save(ref.update({phase: 2, semis}));
 }
 function startFinals() {
   if (!state.semis.every(m => done(m, target('semis')))) return alert('Ambele semifinale trebuie terminate.');
@@ -226,7 +241,10 @@ function score(key, i, side, el) {
     return render();
   }
   const changes = {[`${path(key, i)}/${side}`]: value};
-  if (key === 'p1') changes.playoff = null;   // a new result cancels old playoffs
+  if (key === 'p1') {   // a new result cancels old playoffs, only in that series
+    const ids = groups(state.teams.length).find(g => g.includes(state.p1[i].p1));
+    ids.forEach(id => changes['playoff/' + id] = null);
+  }
   save(ref.update(changes));
 }
 function lock(key, i) {
@@ -253,13 +271,22 @@ function render() {
   if (n !== lastCount) { lastCount = n; $('count').value = n; drawInputs(n, state.teams); }
   state.teams.forEach((name, i) => { const el = $('team' + i); if (el && el.id !== focused) el.value = name; });
 
-  const s = standings();
+  const all = groups(n);
+  let tie = false;
+  $('groups').innerHTML = all.map((ids, k) => {
+    const table = standings(ids);
+    const matches = state.p1.map((m, i) => ({m, i})).filter(x => ids.includes(x.m.p1));
+    const open = matches.every(x => done(x.m, target('p1'))) && blocked(table);
+    tie = tie || open;
+    const rows = table.map((t, i) => `<tr class="${state.phase > 1 ? (i < spots() ? 'qualified' : 'out') : ''}">
+      <td>${i + 1}</td><td>${esc(t.name)} ${open && t.tied && state.phase === 1 ? `<button onclick="playoffWinner(${t.id})">A câștigat barajul</button>` : ''}</td>
+      <td>${t.mj}</td><td>${t.v}</td><td>${t.l}</td><td>${t.plus - t.minus}</td><td><b>${t.v}</b></td></tr>`).join('');
+    return `<div>${all.length > 1 ? `<h3>Seria ${k + 1} · Panou ${k + 1}</h3>` : ''}
+      <div class="scroll"><table><thead><tr><th>Loc</th><th>Echipa</th><th>MJ</th><th>V</th><th>Î</th><th>+/-</th><th>Pct</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <h3>Meciuri</h3>${matches.map(x => row(x.m, 'p1', x.i)).join('')}</div>`;
+  }).join('');
   const allDone = state.p1.every(m => done(m, target('p1')));
-  const tie = allDone && s.slice(0, 4).some(t => t.tied);
-  $('table').innerHTML = s.map((t, i) => `<tr class="${state.phase > 1 ? (i < 4 ? 'qualified' : 'out') : ''}">
-    <td>${i + 1}</td><td>${esc(t.name)} ${tie && t.tied && state.phase === 1 ? `<button onclick="playoffWinner(${t.id})">A câștigat barajul</button>` : ''}</td>
-    <td>${t.mj}</td><td>${t.v}</td><td>${t.l}</td><td>${t.plus - t.minus}</td><td><b>${t.v}</b></td></tr>`).join('');
-  $('m1').innerHTML = state.p1.map((m, i) => row(m, 'p1', i)).join('');
   $('next1').disabled = !allDone || tie || state.phase !== 1;
   $('msg').textContent = tie ? 'Egalitate: jucați un baraj de un leg, apoi apăsați pe câștigător.' : allDone ? '' : 'Toate meciurile trebuie terminate.';
 
